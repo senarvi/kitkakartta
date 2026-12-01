@@ -45,19 +45,24 @@ For each station, we show the last observed temperature. For 12h or 24h total ra
 
 ### Rainfall Radar Data
 
-For area-wide rainfall visualization, FMI provides radar composites as `GridSeriesObservation`.
+The radar overlay uses FMI's WMS service. The accumulated precipitation layers are:
 
-- Precipitation rate: `fmi::radar::composite::rr`
-- Precipitation amount 1h: `fmi::radar::composite::rr1h`
-- Precipitation amount 12h: `fmi::radar::composite::rr12h`
-- Precipitation amount 24h: `fmi::radar::composite::rr24h`
+- Precipitation amount 1h: `Radar:radar_finland_cappi_acrr1h`
+- Precipitation amount 12h: `Radar:radar_finland_cappi_acrr12h`
+- Precipitation amount 24h: `Radar:radar_finland_cappi_acrr24h`
 
-Examples:
+To find the latest image, request the capabilities of a single layer. GeoServer exposes each layer as its own virtual service, so the response is small (about 12 kB) compared to the full workspace capabilities (about 400 kB):
 
-`https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::radar::composite::rr&bbox=19,59,32,71,epsg::4326&starttime=<starttime>&endtime=<endtime>`
+`https://openwms.fmi.fi/geoserver/Radar/radar_finland_cappi_acrr1h/wms?service=WMS&version=1.3.0&request=GetCapabilities`
 
-`https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::radar::composite::rr1h&bbox=19,59,32,71,epsg::4326&starttime=<starttime>&endtime=<endtime>`
+The layer's `<Dimension name="time">` element lists the available times as comma-separated instants or `start/end/period` intervals, for example `2026-11-17T02:25:00.000Z/2026-12-01T08:20:00.000Z/PT5M`. The end of the last entry is the latest available time. The 1h product updates every 5 minutes, and the 12h and 24h products update hourly.
 
-`https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::radar::composite::rr12h&bbox=19,59,32,71,epsg::4326&starttime=<starttime>&endtime=<endtime>`
+Map images are then requested with `GetMap`:
 
-`https://opendata.fmi.fi/wfs?service=WFS&version=2.0.0&request=getFeature&storedquery_id=fmi::radar::composite::rr24h&bbox=19,59,32,71,epsg::4326&starttime=<starttime>&endtime=<endtime>`
+`https://openwms.fmi.fi/geoserver/Radar/wms?service=WMS&version=1.3.0&request=GetMap&layers=Radar:radar_finland_cappi_acrr1h&styles=&transparent=true&format=image/png&crs=EPSG:3857&width=1024&height=1024&time=<time>&bbox=<bbox>`
+
+FMI's WMS documentation says that direct WMS use is intended for evaluation, and that production services should download the images and serve them themselves.
+
+#### Discontinued WFS Radar Composites
+
+The WFS stored queries `fmi::radar::composite::rr`, `rr1h`, `rr12h` and `rr24h` and the WMS layers `Radar:suomi_rr1h_eureffin`, `suomi_rr12h_eureffin` and `suomi_rr24h_eureffin` stopped receiving new data on 2026-11-18 at 05:00 UTC. The stored queries still respond with HTTP 200 but return no features for later times.

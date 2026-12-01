@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  buildRadarWmsTileUrl,
-  fetchLatestRadarMetadataXml,
-} from '../api/fmi'
+import { buildRadarWmsTileUrl, fetchRadarCapabilitiesXml } from '../api/fmi'
 import { DEFAULT_RAINFALL_TIMESPAN_KEY, POLL_INTERVAL_MS } from '../constants/weather'
-import { parseRadarCompositeMetadataXml } from '../parsers/fmiRadarParser'
+import { parseRadarCapabilitiesXml } from '../parsers/fmiRadarParser'
 
 const INITIAL_STATE = {
   tileUrl: '',
@@ -55,7 +52,7 @@ export function useLatestRadarOverlay({ timespanKey = DEFAULT_RAINFALL_TIMESPAN_
       }))
 
       try {
-        const { xmlText } = await fetchLatestRadarMetadataXml({
+        const { xmlText, wmsLayerName } = await fetchRadarCapabilitiesXml({
           signal: controller.signal,
           timespanKey,
         })
@@ -64,15 +61,15 @@ export function useLatestRadarOverlay({ timespanKey = DEFAULT_RAINFALL_TIMESPAN_
           return
         }
 
-        const { resultTimeIso } = parseRadarCompositeMetadataXml(xmlText)
+        const { latestTimeIso } = parseRadarCapabilitiesXml(xmlText, wmsLayerName)
         const tileUrl = buildRadarWmsTileUrl({
-          timeIso: resultTimeIso,
+          timeIso: latestTimeIso,
           timespanKey,
         })
 
         const nextState = {
           tileUrl,
-          lastUpdatedAt: resultTimeIso,
+          lastUpdatedAt: latestTimeIso,
           isLoading: false,
           errorMessage: '',
           didLoadOnce: true,

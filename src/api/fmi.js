@@ -2,12 +2,12 @@ import {
   DEFAULT_RAINFALL_TIMESPAN_KEY,
   FINLAND_BBOX,
   FMI_RADAR_WMS_BASE_URL,
+  FMI_RADAR_WMS_WORKSPACE_URL,
   FMI_RAINFALL_PARAMETER,
   FMI_RELATIVE_HUMIDITY_PARAMETER,
   FMI_STORED_QUERY_ID,
   FMI_TEMPERATURE_PARAMETER,
   FMI_WFS_BASE_URL,
-  RADAR_REQUEST_LOOKBACK_HOURS,
   RADAR_PRODUCT_BY_TIMESPAN_KEY,
   REQUEST_LOOKBACK_MINUTES,
   REQUEST_TIMESTEP_MINUTES,
@@ -98,25 +98,19 @@ function resolveRadarProduct(timespanKey = DEFAULT_RAINFALL_TIMESPAN_KEY) {
   )
 }
 
-export function buildRadarMetadataRequestUrl({
-  now = new Date(),
+// A layer-specific virtual service returns a small capabilities document
+// containing only that layer's time dimension.
+export function buildRadarCapabilitiesRequestUrl({
   timespanKey = DEFAULT_RAINFALL_TIMESPAN_KEY,
 } = {}) {
   const radarProduct = resolveRadarProduct(timespanKey)
-  const endTime = now
-  const startTime = new Date(endTime.getTime() - RADAR_REQUEST_LOOKBACK_HOURS * 60 * 60 * 1000)
-
   const params = new URLSearchParams({
-    service: 'WFS',
-    version: '2.0.0',
-    request: 'getFeature',
-    storedquery_id: radarProduct.storedQueryId,
-    bbox: `${FINLAND_BBOX.minLon},${FINLAND_BBOX.minLat},${FINLAND_BBOX.maxLon},${FINLAND_BBOX.maxLat},epsg::4326`,
-    starttime: toUtcIsoWithoutMilliseconds(startTime),
-    endtime: toUtcIsoWithoutMilliseconds(endTime),
+    service: 'WMS',
+    version: '1.3.0',
+    request: 'GetCapabilities',
   })
 
-  return `${FMI_WFS_BASE_URL}?${params.toString()}`
+  return `${FMI_RADAR_WMS_WORKSPACE_URL}/${radarProduct.wmsLayerName}/wms?${params.toString()}`
 }
 
 export function buildRadarWmsTileUrl({
@@ -128,7 +122,7 @@ export function buildRadarWmsTileUrl({
     'service=WMS',
     'version=1.3.0',
     'request=GetMap',
-    `layers=${encodeURIComponent(radarProduct.wmsLayer)}`,
+    `layers=${encodeURIComponent(`Radar:${radarProduct.wmsLayerName}`)}`,
     'styles=',
     'transparent=true',
     'format=image/png',
@@ -188,15 +182,12 @@ export async function fetchLatestWeatherXml({
   }
 }
 
-export async function fetchLatestRadarMetadataXml({
+export async function fetchRadarCapabilitiesXml({
   signal,
-  now = new Date(),
   timespanKey = DEFAULT_RAINFALL_TIMESPAN_KEY,
 } = {}) {
-  const url = buildRadarMetadataRequestUrl({
-    now,
-    timespanKey,
-  })
+  const radarProduct = resolveRadarProduct(timespanKey)
+  const url = buildRadarCapabilitiesRequestUrl({ timespanKey })
   const response = await fetch(url, { signal })
 
   if (!response.ok) {
@@ -205,6 +196,6 @@ export async function fetchLatestRadarMetadataXml({
 
   return {
     xmlText: await response.text(),
-    requestedAt: now.toISOString(),
+    wmsLayerName: radarProduct.wmsLayerName,
   }
 }

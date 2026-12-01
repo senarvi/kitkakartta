@@ -3,20 +3,18 @@ export const FMI_STORED_QUERY_ID = 'fmi::observations::weather::multipointcovera
 export const FMI_TEMPERATURE_PARAMETER = 't2m'
 export const FMI_RAINFALL_PARAMETER = 'r_1h'
 export const FMI_RELATIVE_HUMIDITY_PARAMETER = 'rh'
-export const FMI_RADAR_WMS_BASE_URL = 'https://openwms.fmi.fi/geoserver/Radar/wms'
+export const FMI_RADAR_WMS_WORKSPACE_URL = 'https://openwms.fmi.fi/geoserver/Radar'
+export const FMI_RADAR_WMS_BASE_URL = `${FMI_RADAR_WMS_WORKSPACE_URL}/wms`
 
 export const RADAR_PRODUCT_BY_TIMESPAN_KEY = {
   '1h': {
-    storedQueryId: 'fmi::radar::composite::rr1h',
-    wmsLayer: 'Radar:suomi_rr1h_eureffin',
+    wmsLayerName: 'radar_finland_cappi_acrr1h',
   },
   '12h': {
-    storedQueryId: 'fmi::radar::composite::rr12h',
-    wmsLayer: 'Radar:suomi_rr12h_eureffin',
+    wmsLayerName: 'radar_finland_cappi_acrr12h',
   },
   '24h': {
-    storedQueryId: 'fmi::radar::composite::rr24h',
-    wmsLayer: 'Radar:suomi_rr24h_eureffin',
+    wmsLayerName: 'radar_finland_cappi_acrr24h',
   },
 }
 
@@ -57,6 +55,5 @@ export const FINLAND_BOUNDS = [
 
 export const REQUEST_LOOKBACK_MINUTES = 15
 export const REQUEST_TIMESTEP_MINUTES = 10
-export const RADAR_REQUEST_LOOKBACK_HOURS = 2
 export const POLL_INTERVAL_MS = 10 * 60 * 1000
 export const STALE_THRESHOLD_MS = 30 * 60 * 1000
